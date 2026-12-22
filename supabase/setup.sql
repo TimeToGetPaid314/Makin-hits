@@ -1,0 +1,13 @@
+create table if not exists public.profiles (id uuid primary key references auth.users(id) on delete cascade,stripe_customer_id text,stripe_subscription_id text,subscription_status text,current_period_end timestamptz,created_at timestamptz default now());
+alter table public.profiles enable row level security;
+drop policy if exists "Users can view their own profile" on public.profiles;
+create policy "Users can view their own profile" on public.profiles for select to authenticated using (auth.uid()=id);
+insert into storage.buckets(id,name,public) values('takes','takes',false) on conflict(id) do nothing;
+drop policy if exists "Users can upload their own recordings" on storage.objects;
+create policy "Users can upload their own recordings" on storage.objects for insert to authenticated with check(bucket_id='takes' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Users can view their own recordings" on storage.objects;
+create policy "Users can view their own recordings" on storage.objects for select to authenticated using(bucket_id='takes' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Users can update their own recordings" on storage.objects;
+create policy "Users can update their own recordings" on storage.objects for update to authenticated using(bucket_id='takes' and (storage.foldername(name))[1]=auth.uid()::text);
+drop policy if exists "Users can delete their own recordings" on storage.objects;
+create policy "Users can delete their own recordings" on storage.objects for delete to authenticated using(bucket_id='takes' and (storage.foldername(name))[1]=auth.uid()::text);
